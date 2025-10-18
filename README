@@ -1,0 +1,2 @@
+Add Admin on Register
+<!-- <option value="administrator" <?php echo ($role == 'administrator') ? 'selected' : ''; ?>>Administrator</option> -->

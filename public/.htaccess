@@ -1,0 +1,25 @@
+# /fixitnow/public/.htaccess
+
+# Prevent directory listing
+Options -Indexes
+
+# Turn on URL rewriting
+RewriteEngine On
+
+# Remove .php extension from filename
+# Condition 1: If the request is not for an existing directory
+RewriteCond %{REQUEST_FILENAME} !-d
+# Condition 2: If a .php file with the same name as the request exists
+RewriteCond %{REQUEST_FILENAME}\.php -f
+# Rule: Internally rewrite the request to the .php file
+RewriteRule ^(.*)$ $1.php [L]
+
+# --- Optional: Front Controller Pattern (for more advanced routing like /controller/action) ---
+# If you decide to implement a router in your public/index.php to handle all requests
+# (e.g., so that /fixitnow/public/faults/list is processed by index.php which then calls
+# the FaultController's list method), you would use rules like these instead of the one above.
+# For now, the rule above is sufficient for just removing .php extensions.
+
+# RewriteCond %{REQUEST_FILENAME} !-f
+# RewriteCond %{REQUEST_FILENAME} !-d
+# RewriteRule ^(.*)$ index.php?url=$1 [QSA,L]
