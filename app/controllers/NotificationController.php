@@ -2,6 +2,28 @@
 // /fixitnow/app/controllers/NotificationController.php
 
 class NotificationController {
+    /**
+     * Get all notifications for the currently logged-in user (read and unread), with pagination.
+     * @param int $limit
+     * @param int $offset
+     * @return array
+     */
+    public function viewAllNotifications($limit = 20, $offset = 0) {
+        if (!Helper::isLoggedIn()) {
+            return ['notifications' => [], 'pagination' => ['total' => 0, 'limit' => $limit, 'offset' => $offset]];
+        }
+        $userId = $_SESSION['user_id'];
+        $total = $this->notificationModel->countAllNotificationsForUser($userId);
+        $notifications = $this->notificationModel->getAllNotificationsForUser($userId, $limit, $offset);
+        return [
+            'notifications' => $notifications,
+            'pagination' => [
+                'total' => $total,
+                'limit' => $limit,
+                'offset' => $offset
+            ]
+        ];
+    }
     private $notificationModel;
 
     public function __construct() {

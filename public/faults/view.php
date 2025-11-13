@@ -16,9 +16,17 @@ if (!Helper::isLoggedIn()) {
     exit;
 }
 
+
 $faultController = new FaultController();
 $faultData = null;
 $errors = []; // For comment form errors
+
+// Mark notification as read if notif_id is present in GET
+if (isset($_GET['notif_id']) && is_numeric($_GET['notif_id'])) {
+    require_once BASE_PATH . '/app/controllers/NotificationController.php';
+    $notificationController = new NotificationController();
+    $notificationController->markNotificationAsRead((int)$_GET['notif_id']);
+}
 
 // Validate Fault ID from GET parameter
 if (!isset($_GET['id']) || !is_numeric($_GET['id'])) {

@@ -82,6 +82,9 @@ if (Helper::isLoggedIn()) { // Only fetch if logged in
                   <span class="visually-hidden">unread notifications</span>
                 </span>
               <?php endif; ?>
+              <?php if ($unreadCount == 0): ?>
+                <!-- No badge if all notifications are read -->
+              <?php endif; ?>
             </a>
             <ul class="dropdown-menu dropdown-menu-end notification-dropdown-width" aria-labelledby="notificationDropdown">
               <li class="px-3 py-2 border-bottom d-flex justify-content-between align-items-center">
@@ -99,7 +102,7 @@ if (Helper::isLoggedIn()) { // Only fetch if logged in
                   </li>
                 <?php endforeach; ?>
               <?php endif; ?>
-              <li class="border-top"><a class="dropdown-item text-center small py-2" href="#">View All Notifications</a></li> <?php // Link to a future dedicated page ?>
+              <li class="border-top"><a class="dropdown-item text-center small py-2" href="<?php echo URL_ROOT; ?>/notifications/index">View All Notifications</a></li>
             </ul>
           </li>
           <li class="nav-item dropdown ms-2">

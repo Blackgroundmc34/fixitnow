@@ -1,7 +1,20 @@
+
 <?php
 // /fixitnow/app/models/Fault.php
 
 class Fault {
+    /**
+     * Update technician notes for a fault (for admin/technician).
+     * @param int $faultId
+     * @param string $notes
+     * @return bool
+     */
+    public function updateTechnicianNotes($faultId, $notes) {
+        $this->db->query('UPDATE Faults SET TechnicianNotes = :notes, LastUpdatedAt = CURRENT_TIMESTAMP WHERE FaultID = :faultId');
+        $this->db->bind(':notes', $notes);
+        $this->db->bind(':faultId', $faultId);
+        return $this->db->execute();
+    }
     private $db;
 
     public function __construct() {

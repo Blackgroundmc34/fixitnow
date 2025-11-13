@@ -329,7 +329,84 @@ if (empty($response['errors'])) {
      * @param int $faultId
      * @return array ['success' => bool, 'errors' => array, 'message' => string, 'fault_data' => object|array]
      */
-    public function edit($faultId) { /* ... as before ... */ }
+    public function edit($faultId) {
+        $response = ['success' => false, 'errors' => [], 'message' => '', 'fault_data' => null];
+        if (!Helper::isLoggedIn()) {
+            Helper::flash('edit_auth_error', 'Please login to edit faults.', 'alert alert-warning');
+            Helper::redirect('auth/login');
+            return $response;
+        }
+        $userId = $_SESSION['user_id'];
+        $userRole = $_SESSION['user_role'];
+        $fault = $this->faultModel->getFaultById($faultId);
+        if (!$fault) {
+            Helper::flash('fault_error', 'Fault not found.', 'alert alert-danger');
+            Helper::redirect('faults/list');
+            return $response;
+        }
+        // Permission checks
+        if ($userRole === 'technician') {
+            if (!isset($fault->AssignedTechnicianID) || $fault->AssignedTechnicianID != $userId || in_array($fault->Status, ['Resolved', 'Closed'])) {
+                Helper::flash('auth_error', 'You are not authorized to edit this fault or it is already resolved/closed.', 'alert alert-danger');
+                Helper::redirect('faults/view?id=' . $faultId);
+                return $response;
+            }
+        }
+        // Admins can edit any fault
+        if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            // CSRF check
+            if (!isset($_POST['csrf_token']) || !Helper::validateCsrfToken($_POST['csrf_token'])) {
+                $response['message'] = 'CSRF token validation failed.';
+                $response['errors']['csrf'] = 'Invalid request.';
+                Helper::flash('edit_fail', $response['message'], 'alert alert-danger');
+                $response['fault_data'] = $fault;
+                return $response;
+            }
+            $_POST = filter_input_array(INPUT_POST, FILTER_SANITIZE_FULL_SPECIAL_CHARS);
+            $category = trim($_POST['category'] ?? $fault->Category);
+            $location = trim($_POST['location'] ?? $fault->Location);
+            $description = trim($_POST['description'] ?? $fault->Description);
+            $priority = in_array(($_POST['priority'] ?? $fault->Priority), ['Low','Medium','High'], true) ? $_POST['priority'] : $fault->Priority;
+            $status = in_array(($_POST['status'] ?? $fault->Status), ['Reported','Assigned','In Progress','Resolved','Closed'], true) ? $_POST['status'] : $fault->Status;
+            $technicianNotes = trim($_POST['technicianNotes'] ?? $fault->TechnicianNotes);
+            $expectedCompletionDate = $_POST['expectedCompletionDate'] ?? $fault->ExpectedCompletionDate;
+            $assignToTechnician = $_POST['assignToTechnician'] ?? $fault->AssignedTechnicianID;
+            // Validate
+            if ($category === '') $response['errors']['category_err'] = 'Please select a fault category.';
+            if ($location === '') $response['errors']['location_err'] = 'Please specify the location.';
+            if ($description === '') $response['errors']['description_err'] = 'Please describe the fault.';
+            if (!in_array($priority, ['Low','Medium','High'], true)) $response['errors']['priority_err'] = 'Invalid priority.';
+            if (!in_array($status, ['Reported','Assigned','In Progress','Resolved','Closed'], true)) $response['errors']['status_err'] = 'Invalid status.';
+            if (empty($response['errors'])) {
+                // Update details
+                $updateData = [
+                    'category' => $category,
+                    'location' => $location,
+                    'description' => $description,
+                    'priority' => $priority
+                ];
+                $this->faultModel->updateFaultDetails($faultId, $updateData);
+                // Update status
+                $this->faultModel->updateFaultStatus($faultId, $status);
+                // Update technician notes if allowed
+                if ($userRole === 'technician' || $userRole === 'administrator') {
+                    $this->faultModel->updateTechnicianNotes($faultId, $technicianNotes);
+                }
+                // Admin assignment
+                if ($userRole === 'administrator') {
+                    $this->faultModel->assignFaultToTechnician($faultId, $assignToTechnician, $expectedCompletionDate);
+                }
+                $response['success'] = true;
+                Helper::flash('edit_success', 'Fault updated successfully.', 'alert alert-success');
+                $fault = $this->faultModel->getFaultById($faultId); // Reload updated
+            } else {
+                $response['message'] = 'Please correct the errors.';
+                Helper::flash('edit_fail', $response['message'], 'alert alert-danger');
+            }
+        }
+        $response['fault_data'] = $fault;
+        return $response;
+    }
     /**
      * Handles fault deletion.
      * @param int $faultId

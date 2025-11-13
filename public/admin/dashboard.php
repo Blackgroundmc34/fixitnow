@@ -132,7 +132,8 @@ require_once BASE_PATH . '/app/includes/header.php';
                                     <td><?php echo Helper::formatDate($fault->ReportDate); ?></td>
                                     <td><span class="badge bg-info"><?php echo htmlspecialchars($fault->Status); ?></span></td>
                                     <td>
-                                        <a href="<?php echo URL_ROOT; ?>/faults/view?id=<?php echo $fault->FaultID; ?>" class="btn btn-xs btn-outline-primary">View</a>
+                                        <a href="<?php echo URL_ROOT; ?>/faults/view?id=<?php echo $fault->FaultID; ?>" class="btn btn-xs btn-outline-primary me-1">View</a>
+                                        <a href="<?php echo URL_ROOT; ?>/faults/edit?id=<?php echo $fault->FaultID; ?>" class="btn btn-xs btn-outline-secondary">Edit</a>
                                     </td>
                                 </tr>
                             <?php endforeach; ?>
